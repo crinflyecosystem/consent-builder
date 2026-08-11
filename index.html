@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Consent.js Builder</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --brand: #6366f1;
+            --brand-glow: rgba(99, 102, 241, 0.4);
+            --bg-base: #f8fafc;
+            --surface: rgba(255, 255, 255, 0.7);
+            --surface-hover: rgba(255, 255, 255, 0.9);
+            --text-primary: #0f172a;
+            --text-secondary: #64748b;
+            --border: rgba(15, 23, 42, 0.08);
+            --radius-lg: 24px;
+            --radius-md: 16px;
+            --radius-sm: 10px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-base);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Animated Mesh Background */
+        .bg-mesh {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: -1;
+            background: 
+                radial-gradient(at 40% 20%, rgba(99, 102, 241, 0.15) 0px, transparent 50%),
+                radial-gradient(at 80% 0%, rgba(168, 85, 247, 0.15) 0px, transparent 50%),
+                radial-gradient(at 0% 50%, rgba(56, 189, 248, 0.15) 0px, transparent 50%),
+                radial-gradient(at 80% 100%, rgba(236, 72, 153, 0.15) 0px, transparent 50%),
+                radial-gradient(at 0% 100%, rgba(99, 102, 241, 0.15) 0px, transparent 50%);
+            animation: meshFloat 20s ease-in-out infinite alternate;
+        }
+
+        @keyframes meshFloat {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.1) translate(-2%, 2%); }
+        }
+
+        /* Layout */
+        .app-container {
+            display: flex;
+            width: 100%;
+            max-width: 1500px;
+            padding: 2rem;
+            gap: 2rem;
+            height: 100vh;
+        }
+
+        /* Sidebar Configurations */
+        .sidebar {
+            width: 380px;
+            flex-shrink: 0;
+            background: var(--surface);
+            backdrop-filter: blur(40px);
+            -webkit-backdrop-filter: blur(40px);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 20px 40px -15px rgba(0,0,0,0.05);
+            overflow-y: auto;
+        }
+
+        .sidebar::-webkit-scrollbar { width: 0px; }
+
+        .brand-header {
+            margin-bottom: 2.5rem;
+        }
+
+        .brand-header h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #0f172a 0%, #334155 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .brand-header p {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            margin-top: 0.25rem;
+        }
+
+        /* Segmented Control (Tabs) */
+        .segmented-control {
+            background: rgba(15, 23, 42, 0.04);
+            border-radius: 100px;
+            padding: 4px;
+            display: flex;
+            position: relative;
+            margin-bottom: 2rem;
+        }
+
+        .seg-btn {
+            flex: 1;
+            padding: 10px 16px;
+            border: none;
+            background: transparent;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            cursor: pointer;
+            border-radius: 100px;
+            position: relative;
+            z-index: 1;
+            transition: color 0.3s ease;
+        }
+
+        .seg-btn.active {
+            color: var(--text-primary);
+        }
+
+        .seg-indicator {
+            position: absolute;
+            top: 4px;
+            bottom: 4px;
+            left: 4px;
+            width: calc(50% - 4px);
+            background: white;
+            border-radius: 100px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 0;
+        }
+
+        /* Sections */
+        .config-section {
+            margin-bottom: 2rem;
+        }
+
+        .section-title {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-secondary);
+            font-weight: 700;
+            margin-bottom: 1rem;
+        }
+
+        /* Modern Toggle */
+        .toggle-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1rem;
+            background: rgba(255,255,255,0.4);
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border);
+            margin-bottom: 0.75rem;
+            transition: background 0.2s;
+        }
+
+        .toggle-item:hover {
+            background: rgba(255,255,255,0.8);
+        }
+
+        .toggle-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .toggle-label {
+            font-weight: 600;
+            font-size: 1rem;
+        }
+
+        .toggle-desc {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-top: 0.2rem;
+        }
+
+        .switch-wrap {
+            position: relative;
+            display: inline-block;
+            width: 44px;
+            height: 24px;
+        }
+
+        .switch-wrap input { opacity: 0; width: 0; height: 0; }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #cbd5e1;
+            transition: .4s cubic-bezier(0.4, 0, 0.2, 1);
+            border-radius: 34px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .4s cubic-bezier(0.4, 0, 0.2, 1);
+            border-radius: 50%;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        input:checked + .slider { background-color: var(--brand); }
+        input:checked + .slider:before { transform: translateX(20px); }
+
+        /* Color Palette Picker */
+        .color-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+        }
+
+        .color-item {
+            display: flex;
+            align-items: center;
+            background: rgba(255,255,255,0.4);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 0.5rem;
+            transition: all 0.2s;
+        }
+
+        .color-item:hover {
+            background: rgba(255,255,255,0.9);
+            transform: translateY(-1px);
+        }
+
+        .color-item label {
+            flex-grow: 1;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--text-primary);
+            cursor: pointer;
+            margin-left: 0.5rem;
+        }
+
+        .color-input-wrapper {
+            position: relative;
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            overflow: hidden;
+            border: 2px solid rgba(255,255,255,0.8);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        input[type="color"] {
+            position: absolute;
+            top: -10px; left: -10px;
+            width: 50px; height: 50px;
+            cursor: pointer;
+            border: none;
+        }
+
+        /* Main Preview Area */
+        .main-content {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            min-width: 0; /* Prevents flex overflow */
+        }
+
+        .code-window {
+            flex-grow: 1;
+            background: #0f172a;
+            border-radius: var(--radius-lg);
+            border: 1px solid rgba(255,255,255,0.1);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
+            position: relative;
+            transition: background 0.3s ease;
+        }
+        
+        .code-window.preview-mode-active {
+            background: #f1f5f9; /* Lighter background for live preview mode */
+        }
+
+        .window-header {
+            background: #1e293b;
+            padding: 0.75rem 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            z-index: 10;
+        }
+
+        .traffic-lights {
+            display: flex;
+            gap: 8px;
+            width: 60px; /* fixed width to balance header */
+        }
+        .light { width: 12px; height: 12px; border-radius: 50%; }
+        .light-red { background: #ff5f56; }
+        .light-yellow { background: #ffbd2e; }
+        .light-green { background: #27c93f; }
+
+        /* Window Tabs for Code / Preview */
+        .window-tabs {
+            display: flex;
+            background: rgba(0,0,0,0.3);
+            border-radius: 8px;
+            padding: 4px;
+        }
+        
+        .win-tab {
+            background: transparent;
+            border: none;
+            color: #94a3b8;
+            padding: 6px 12px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .win-tab:hover {
+            color: #f8fafc;
+        }
+        
+        .win-tab.active {
+            background: #334155;
+            color: #f8fafc;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+        }
+
+        .copy-btn {
+            background: var(--brand);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s;
+            box-shadow: 0 4px 12px var(--brand-glow);
+        }
+
+        .copy-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px var(--brand-glow);
+            filter: brightness(1.1);
+        }
+
+        .copy-btn.success {
+            background: var(--success);
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4);
+        }
+
+        /* View Containers */
+        #code-view-container {
+            flex-grow: 1;
+            display: flex;
+            overflow: hidden;
+            position: relative;
+        }
+
+        pre {
+            padding: 2rem;
+            margin: 0;
+            overflow: auto;
+            flex-grow: 1;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            line-height: 1.6;
+            color: #cbd5e1;
+        }
+        
+        /* Syntax Highlight overrides */
+        .token-tag { color: #38bdf8; }
+        .token-attr { color: #c084fc; }
+        .token-string { color: #a3e635; }
+        .token-comment { color: #64748b; font-style: italic; }
+
+        pre::-webkit-scrollbar { width: 10px; height: 10px; }
+        pre::-webkit-scrollbar-track { background: #0f172a; }
+        pre::-webkit-scrollbar-thumb { background: #334155; border-radius: 5px; border: 2px solid #0f172a; }
+        pre::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+        /* Preview Container */
+        #preview-view-container {
+            flex-grow: 1;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            background: #e2e8f0;
+            background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 20px 20px;
+            padding: 2rem;
+            overflow: auto;
+        }
+
+        #preview-frame {
+            background: white;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
+        }
+        
+        .frame-desktop {
+            width: 100%;
+            height: 100%;
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+            max-width: 1200px;
+        }
+        
+        .frame-mobile {
+            width: 375px;
+            height: 700px;
+            border-radius: 40px;
+            border: 12px solid #0f172a;
+            position: relative;
+        }
+
+        /* Mobile */
+        @media (max-width: 1024px) {
+            .app-container { flex-direction: column; height: auto; }
+            .sidebar { width: 100%; max-height: none; }
+            .code-window { min-height: 600px; }
+            .traffic-lights { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-mesh"></div>
+    
+    <div class="app-container">
+        
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="brand-header">
+                <h1>Consent Builder</h1>
+                <p>Generate privacy-compliant tracking code</p>
+            </div>
+
+            <!-- Segmented Control -->
+            <div class="segmented-control">
+                <div class="seg-indicator" id="tab-indicator"></div>
+                <button class="seg-btn active" id="btn-global" onclick="setMode('global', 0)">Vanilla JS</button>
+                <button class="seg-btn" id="btn-gtm" onclick="setMode('gtm', 1)">GTM Events</button>
+            </div>
+
+            <div class="config-section">
+                <div class="section-title">Included Consents</div>
+                
+                <div class="toggle-item">
+                    <div class="toggle-info">
+                        <span class="toggle-label">Analytics</span>
+                        <span class="toggle-desc">Google Analytics, Mixpanel, etc.</span>
+                    </div>
+                    <label class="switch-wrap">
+                        <input type="checkbox" id="opt-analytics" checked onchange="generateCode()">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+
+                <div class="toggle-item">
+                    <div class="toggle-info">
+                        <span class="toggle-label">Marketing</span>
+                        <span class="toggle-desc">Meta Pixel, TikTok Ads, etc.</span>
+                    </div>
+                    <label class="switch-wrap">
+                        <input type="checkbox" id="opt-marketing" checked onchange="generateCode()">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="config-section">
+                <div class="section-title">Banner UI Settings</div>
+                
+                <div class="toggle-item" style="margin-bottom: 1.5rem;">
+                    <div class="toggle-info">
+                        <span class="toggle-label">Floating Widget</span>
+                        <span class="toggle-desc">Persistent button to reopen settings</span>
+                    </div>
+                    <label class="switch-wrap">
+                        <input type="checkbox" id="opt-trigger" checked onchange="generateCode()">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+
+                <div class="section-title">Color Palette</div>
+                <div class="color-grid">
+                    <div class="color-item">
+                        <div class="color-input-wrapper">
+                            <input type="color" id="color-bg" value="#ffffff" oninput="generateCode()">
+                        </div>
+                        <label for="color-bg">Surface</label>
+                    </div>
+                    <div class="color-item">
+                        <div class="color-input-wrapper">
+                            <input type="color" id="color-text" value="#0f172a" oninput="generateCode()">
+                        </div>
+                        <label for="color-text">Text</label>
+                    </div>
+                    <div class="color-item">
+                        <div class="color-input-wrapper">
+                            <input type="color" id="color-primary" value="#6366f1" oninput="generateCode()">
+                        </div>
+                        <label for="color-primary">Primary</label>
+                    </div>
+                    <div class="color-item">
+                        <div class="color-input-wrapper">
+                            <input type="color" id="color-btn-text" value="#ffffff" oninput="generateCode()">
+                        </div>
+                        <label for="color-btn-text">Btn Text</label>
+                    </div>
+                    <div class="color-item" style="grid-column: 1 / -1;">
+                        <div class="color-input-wrapper">
+                            <input type="color" id="color-border" value="#e2e8f0" oninput="generateCode()">
+                        </div>
+                        <label for="color-border">Borders</label>
+                    </div>
+                </div>
+            </div>
+            
+            <div style="flex-grow: 1;"></div>
+            <p style="text-align: center; font-size: 0.8rem; color: var(--text-secondary); margin-top: 2rem;">
+                Zero dependencies. Paste directly after <code>&lt;body&gt;</code>.
+            </p>
+            <div style="text-align: center; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border);">
+                <p style="font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 0.5rem; line-height: 1.4;">
+                    <strong>Disclaimer:</strong> This tool provides technical consent mechanics, not legal advice. Please consult a legal professional to ensure compliance with privacy laws.
+                </p>
+                <p style="font-size: 0.85rem; font-weight: 500; color: var(--text-primary);">
+                    Made with ❤️ by <a href="https://www.crinfly.com/" target="_blank" rel="noopener" style="color: var(--brand); text-decoration: none; font-weight: 600;">Crinfly</a>
+                </p>
+            </div>
+        </aside>
+
+        <!-- Main Output -->
+        <main class="main-content">
+            <div class="code-window" id="main-window">
+                <div class="window-header">
+                    <div class="traffic-lights">
+                        <div class="light light-red"></div>
+                        <div class="light light-yellow"></div>
+                        <div class="light light-green"></div>
+                    </div>
+                    
+                    <div class="window-tabs">
+                        <button class="win-tab active" id="tab-code" onclick="setPreviewView('code')">Code</button>
+                        <button class="win-tab" id="tab-desktop" onclick="setPreviewView('desktop')">Desktop</button>
+                        <button class="win-tab" id="tab-mobile" onclick="setPreviewView('mobile')">Mobile</button>
+                    </div>
+
+                    <button class="copy-btn" id="copy-btn" onclick="copyCode()">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                        Copy Code
+                    </button>
+                </div>
+                
+                <!-- Code View -->
+                <div id="code-view-container">
+                    <pre><code id="output-code"></code></pre>
+                </div>
+                
+                <!-- Live Preview View -->
+                <div id="preview-view-container">
+                    <iframe id="preview-frame" class="frame-desktop" srcdoc=""></iframe>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        let currentMode = 'global';
+        let currentPreview = 'code';
+
+        function setMode(mode, index) {
+            currentMode = mode;
+            
+            // UI Tab Animation
+            document.querySelectorAll('.seg-btn').forEach(btn => btn.classList.remove('active'));
+            if(mode === 'global') document.getElementById('btn-global').classList.add('active');
+            if(mode === 'gtm') document.getElementById('btn-gtm').classList.add('active');
+            
+            const indicator = document.getElementById('tab-indicator');
+            indicator.style.transform = `translateX(${index * 100}%)`;
+
+            generateCode();
+        }
+
+        function setPreviewView(view) {
+            currentPreview = view;
+            
+            // Update tabs
+            document.querySelectorAll('.win-tab').forEach(btn => btn.classList.remove('active'));
+            document.getElementById('tab-' + view).classList.add('active');
+            
+            const codeContainer = document.getElementById('code-view-container');
+            const previewContainer = document.getElementById('preview-view-container');
+            const mainWindow = document.getElementById('main-window');
+            const copyBtn = document.getElementById('copy-btn');
+            const iframe = document.getElementById('preview-frame');
+            
+            if (view === 'code') {
+                codeContainer.style.display = 'flex';
+                previewContainer.style.display = 'none';
+                mainWindow.classList.remove('preview-mode-active');
+                copyBtn.style.opacity = '1';
+                copyBtn.style.pointerEvents = 'auto';
+            } else {
+                codeContainer.style.display = 'none';
+                previewContainer.style.display = 'flex';
+                mainWindow.classList.add('preview-mode-active');
+                copyBtn.style.opacity = '0'; // Hide copy button in preview mode
+                copyBtn.style.pointerEvents = 'none';
+                
+                if (view === 'desktop') {
+                    iframe.className = 'frame-desktop';
+                } else if (view === 'mobile') {
+                    iframe.className = 'frame-mobile';
+                }
+            }
+        }
+
+        // Extremely simple syntax highlighter to make code look premium
+        function highlightHTML(code) {
+            return code
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/(".*?")/g, '<span class="token-string">$1</span>')
+                .replace(/&lt;([a-zA-Z0-9\-]+)(.*?)\/?&gt;/g, function(match, p1, p2) {
+                    if (match.startsWith('&lt;!--')) return '<span class="token-comment">' + match + '</span>';
+                    return '&lt;<span class="token-tag">' + p1 + '</span>' + p2 + '&gt;';
+                })
+                .replace(/&lt;\/([a-zA-Z0-9\-]+)&gt;/g, '&lt;/<span class="token-tag">$1</span>&gt;')
+                .replace(/(\/\*.*?\*\/|&lt;!--.*?--&gt;|\/\/.*?$)/gm, '<span class="token-comment">$1</span>');
+        }
+
+        function generateCode() {
+            const hasAnalytics = document.getElementById('opt-analytics').checked;
+            const hasMarketing = document.getElementById('opt-marketing').checked;
+            const hasTrigger = document.getElementById('opt-trigger').checked;
+            
+            const colorBg = document.getElementById('color-bg').value;
+            const colorText = document.getElementById('color-text').value;
+            const colorPrimary = document.getElementById('color-primary').value;
+            const colorBtnText = document.getElementById('color-btn-text').value;
+            const colorBorder = document.getElementById('color-border').value;
+
+            const isGTM = currentMode === 'gtm';
+            const widgetName = isGTM ? 'GTMConsentWidget' : 'PrivacyConsent';
+            const storageKey = isGTM ? 'gtm_privacy_consent' : 'global_privacy_consent';
+            const gtmInit = isGTM ? `\n// Initialize Data Layer safely\nwindow.dataLayer = window.dataLayer || [];\n` : '';
+
+            const htmlOptions = `
+        <div class="consent-item">
+            <div>
+                <label for="chk-essential">Necessary</label>
+                <span>Required for site function. Cannot disable.</span>
+            </div>
+            <input type="checkbox" id="chk-essential" checked disabled>
+        </div>
+        ${hasAnalytics ? `
+        <div class="consent-item">
+            <div>
+                <label for="chk-analytics">Analytics</label>
+                <span>Helps us understand visitors.</span>
+            </div>
+            <input type="checkbox" id="chk-analytics">
+        </div>` : ''}
+        ${hasMarketing ? `
+        <div class="consent-item">
+            <div>
+                <label for="chk-marketing">Marketing</label>
+                <span>Used for personalized ads.</span>
+            </div>
+            <input type="checkbox" id="chk-marketing">
+        </div>` : ''}`;
+
+            const triggerHtml = hasTrigger ? `\n<!-- Settings Trigger -->\n<button id="privacy-consent-trigger" onclick="${widgetName}.showBanner()">🍪 Cookie Settings</button>\n` : '';
+
+            const triggerCss = hasTrigger ? `
+    #privacy-consent-trigger {
+        position: fixed;
+        bottom: 24px; left: 24px;
+        background: var(--cookie-bg);
+        border: 1px solid var(--cookie-border);
+        padding: 8px 12px;
+        border-radius: 20px;
+        cursor: pointer;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        z-index: 999998;
+        display: none;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--cookie-text);
+    }` : '';
+
+            const triggerJsHide = hasTrigger ? `document.getElementById('privacy-consent-trigger').style.display = 'block';` : '';
+            const triggerJsShow = hasTrigger ? `document.getElementById('privacy-consent-trigger').style.display = 'none';` : '';
+
+            const jsAnalyticsSave = hasAnalytics ? `analytics: document.getElementById('chk-analytics').checked,` : `analytics: false,`;
+            const jsMarketingSave = hasMarketing ? `marketing: document.getElementById('chk-marketing').checked,` : `marketing: false,`;
+            
+            const jsCheckboxRestore = `
+            ${hasAnalytics ? `if (document.getElementById('chk-analytics')) document.getElementById('chk-analytics').checked = !!consent.analytics;` : ''}
+            ${hasMarketing ? `if (document.getElementById('chk-marketing')) document.getElementById('chk-marketing').checked = !!consent.marketing;` : ''}`;
+            
+            const jsCheckboxReset = `
+        ${hasAnalytics ? `if (document.getElementById('chk-analytics')) document.getElementById('chk-analytics').checked = false;` : ''}
+        ${hasMarketing ? `if (document.getElementById('chk-marketing')) document.getElementById('chk-marketing').checked = false;` : ''}`;
+
+            let processingFnName = isGTM ? 'pushToGTM' : 'executeTracking';
+            let customScriptLogic = '';
+            
+            if (isGTM) {
+                customScriptLogic = `
+    pushToGTM: function(consent) {
+        ${hasAnalytics ? `if (consent.analytics) window.dataLayer.push({ 'event': 'consent_analytics_granted' });` : ''}
+        ${hasMarketing ? `if (consent.marketing) window.dataLayer.push({ 'event': 'consent_marketing_granted' });` : ''}
+        
+        // Notify parent iframe for preview purposes
+        if (window.parent) window.parent.postMessage({ type: 'consentUpdate', consent: consent }, '*');
+    }`;
+            } else {
+                customScriptLogic = `
+    executeTracking: function(consent) {
+        window.dispatchEvent(new CustomEvent('consentUpdated', { detail: consent }));
+        
+        // Notify parent iframe for preview purposes
+        if (window.parent) window.parent.postMessage({ type: 'consentUpdate', consent: consent }, '*');
+
+        ${hasAnalytics ? `
+        if (consent.analytics) this.loadAnalyticsScripts();` : ''}
+        ${hasMarketing ? `
+        if (consent.marketing) this.loadMarketingScripts();` : ''}
+    },
+    ${hasAnalytics ? `
+    loadAnalyticsScripts: function() {
+        if (window.analyticsLoaded) return;
+        
+        /* ========================================================
+           👉 MAP YOUR ANALYTICS TAGS HERE 
+           ======================================================== 
+           Example for Google Analytics (gtag.js):
+           const script = document.createElement('script');
+           script.src = 'https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX';
+           document.head.appendChild(script);
+           
+           window.dataLayer = window.dataLayer || [];
+           function gtag(){dataLayer.push(arguments);}
+           gtag('js', new Date());
+           gtag('config', 'G-XXXXXXXXXX');
+        */
+        
+        window.analyticsLoaded = true;
+    },` : ''}
+    ${hasMarketing ? `
+    loadMarketingScripts: function() {
+        if (window.marketingLoaded) return;
+        
+        /* ========================================================
+           👉 MAP YOUR MARKETING TAGS HERE 
+           ======================================================== 
+           Example for Meta/Facebook Pixel:
+           !function(f,b,e,v,n,t,s){ ... }(window, document,'script','https://connect.facebook.net/en_US/fbevents.js');
+           fbq('init', 'XXXXXXXXXXXXXXXXX');
+           fbq('track', 'PageView');
+        */
+        
+        window.marketingLoaded = true;
+    }` : ''}`;
+            }
+
+            const rawCode = `<!-- ${isGTM ? 'GTM COMPLIANT ' : ''}COOKIE CONSENT HTML/CSS -->
+<style>
+    :root {
+        --cookie-bg: ${colorBg};
+        --cookie-text: ${colorText};
+        --cookie-primary: ${colorPrimary};
+        --cookie-btn-text: ${colorBtnText};
+        --cookie-border: ${colorBorder};
+    }
+
+    #privacy-consent-banner {
+        position: fixed;
+        bottom: 24px; right: 24px;
+        max-width: 380px;
+        background: var(--cookie-bg);
+        color: var(--cookie-text);
+        box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+        border-radius: 12px;
+        padding: 24px;
+        font-family: system-ui, -apple-system, sans-serif;
+        z-index: 999999;
+        display: none;
+        border: 1px solid var(--cookie-border);
+    }
+
+    #privacy-consent-banner h3 { margin: 0 0 10px 0; font-size: 18px; font-weight: 600; }
+    #privacy-consent-banner p { margin: 0 0 16px 0; font-size: 14px; color: #4a5568; line-height: 1.4; }
+    
+    .consent-options { border-top: 1px solid var(--cookie-border); padding-top: 16px; margin-bottom: 20px; }
+    .consent-item { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; font-size: 14px; }
+    .consent-item label { font-weight: 500; cursor: pointer; }
+    .consent-item span { display: block; font-size: 12px; color: #718096; margin-top: 2px; }
+    
+    /* Beautiful Custom Checkbox */
+    .consent-item input[type="checkbox"] {
+        appearance: none; -webkit-appearance: none;
+        width: 44px; height: 24px;
+        background: #e2e8f0;
+        border-radius: 20px;
+        position: relative;
+        cursor: pointer;
+        outline: none;
+        transition: background 0.3s ease, transform 0.2s;
+        flex-shrink: 0;
+    }
+    .consent-item input[type="checkbox"]::after {
+        content: ''; position: absolute;
+        top: 2px; left: 2px;
+        width: 20px; height: 20px;
+        background: white;
+        border-radius: 50%;
+        transition: transform 0.3s cubic-bezier(0.4, 0.0, 0.2, 1);
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    .consent-item input[type="checkbox"]:checked {
+        background: var(--cookie-primary);
+    }
+    .consent-item input[type="checkbox"]:checked::after {
+        transform: translateX(20px);
+    }
+    .consent-item input[type="checkbox"]:active {
+        transform: scale(0.92);
+    }
+    .consent-item input[type="checkbox"]:disabled {
+        opacity: 0.6; cursor: not-allowed;
+    }
+
+    .consent-buttons { display: flex; gap: 10px; }
+    .consent-btn { flex: 1; padding: 10px; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; transition: opacity 0.2s; }
+    .btn-accept { background: var(--cookie-primary); color: var(--cookie-btn-text); }
+    .btn-accept:hover { opacity: 0.9; }
+    .btn-reject { background: #edf2f7; color: #4a5568; }
+    .btn-reject:hover { background: #e2e8f0; }
+${triggerCss}
+
+    @media (max-width: 480px) {
+        #privacy-consent-banner { bottom: 0; right: 0; left: 0; max-width: 100%; border-radius: 16px 16px 0 0; }
+        #privacy-consent-trigger { bottom: 16px; left: 16px; }
+    }
+</style>
+
+<div id="privacy-consent-banner">
+    <h3>Cookie Preferences</h3>
+    <p>We use cookies to optimize your experience.</p>
+    <div class="consent-options">${htmlOptions}
+    </div>
+    <div class="consent-buttons">
+        <button class="consent-btn btn-reject" onclick="${widgetName}.rejectAll()">Reject All</button>
+        <button class="consent-btn btn-accept" onclick="${widgetName}.savePreferences()">Save Choices</button>
+    </div>
+</div>${triggerHtml}
+
+<!-- COOKIE CONSENT SCRIPT -->
+<script>${gtmInit}
+const ${widgetName} = {
+    storageKey: '${storageKey}',
+    init: function() {
+        const savedConsent = localStorage.getItem(this.storageKey);
+        if (!savedConsent) this.showBanner();
+        else {
+            this.hideBanner();
+            this.${processingFnName}(JSON.parse(savedConsent));
+        }
+    },
+    showBanner: function() {
+        document.getElementById('privacy-consent-banner').style.display = 'block';
+        ${triggerJsShow}
+        const savedConsent = localStorage.getItem(this.storageKey);
+        if (savedConsent) {
+            const consent = JSON.parse(savedConsent);${jsCheckboxRestore}
+        }
+    },
+    hideBanner: function() {
+        document.getElementById('privacy-consent-banner').style.display = 'none';
+        ${triggerJsHide}
+    },
+    savePreferences: function() {
+        const consentData = {
+            essential: true,
+            ${jsAnalyticsSave}
+            ${jsMarketingSave}
+            timestamp: new Date().toISOString()
+        };
+        localStorage.setItem(this.storageKey, JSON.stringify(consentData));
+        this.hideBanner();
+        this.${processingFnName}(consentData);
+    },
+    rejectAll: function() {
+        const consentData = { essential: true, analytics: false, marketing: false, timestamp: new Date().toISOString() };
+        localStorage.setItem(this.storageKey, JSON.stringify(consentData));${jsCheckboxReset}
+        this.hideBanner();
+        this.${processingFnName}(consentData);
+    },
+${customScriptLogic}
+};
+document.addEventListener("DOMContentLoaded", function() { ${widgetName}.init(); });
+<\/script>`;
+
+            // Apply syntax highlighting
+            document.getElementById('output-code').innerHTML = highlightHTML(rawCode);
+            // Store raw code for copying
+            document.getElementById('output-code').dataset.raw = rawCode;
+            
+            // Update iframe preview
+            updatePreview(rawCode);
+        }
+        
+        function updatePreview(bannerCode) {
+            const iframe = document.getElementById('preview-frame');
+            // We use localStorage isolation per iframe via srcdoc but localStorage acts on parent origin.
+            // For a pure preview without persisting across reloads in the preview itself, we'll clear it on render.
+            const scriptInjections = `
+                <script>
+                    // Clear storage so the banner always pops up when code changes
+                    localStorage.removeItem('global_privacy_consent');
+                    localStorage.removeItem('gtm_privacy_consent');
+                <\/script>
+            `;
+            
+            const srcDoc = `
+                <!DOCTYPE html>
+                <html lang="en">
+                <head>
+                    <meta charset="UTF-8">
+                    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                    <style>
+                        body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f8fafc; color: #1e293b; line-height: 1.6; }
+                        header { background: white; padding: 20px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; }
+                        .logo { font-size: 1.25rem; font-weight: 700; color: #6366f1; }
+                        .nav-links { display: flex; gap: 1rem; }
+                        .nav-link { background: #e2e8f0; height: 10px; width: 40px; border-radius: 5px; }
+                        .content { max-width: 800px; margin: 40px auto; padding: 0 20px; }
+                        h1 { font-size: 2.5rem; margin-bottom: 1rem; letter-spacing: -0.02em; }
+                        .skeleton { background: #e2e8f0; height: 16px; border-radius: 4px; margin-bottom: 10px; width: 100%; }
+                        .skeleton.short { width: 60%; }
+                        .feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-top: 40px; }
+                        .feature-card { background: white; padding: 20px; border-radius: 12px; border: 1px solid #e2e8f0; height: 150px; }
+                        
+                        /* Status Indicator for Demo */
+                        #demo-status { background: #1e293b; color: white; padding: 12px; text-align: center; font-size: 13px; position: sticky; top: 0; z-index: 999; }
+                        .status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: #ef4444; }
+                        .status-dot.active { background: #22c55e; }
+                    </style>
+                </head>
+                <body>
+                    <div id="demo-status">
+                        <span class="status-dot" id="dot-analytics"></span> Analytics | 
+                        <span class="status-dot" id="dot-marketing"></span> Marketing
+                    </div>
+                    <header>
+                        <div class="logo">MyBrand</div>
+                        <div class="nav-links">
+                            <div class="nav-link"></div>
+                            <div class="nav-link"></div>
+                            <div class="nav-link"></div>
+                        </div>
+                    </header>
+                    <div class="content">
+                        <h1>Welcome to our simulated website.</h1>
+                        <div class="skeleton"></div>
+                        <div class="skeleton"></div>
+                        <div class="skeleton short"></div>
+                        
+                        <div class="feature-grid">
+                            <div class="feature-card"></div>
+                            <div class="feature-card"></div>
+                            <div class="feature-card"></div>
+                        </div>
+                    </div>
+                    ${scriptInjections}
+                    ${bannerCode}
+                    <script>
+                        // Listen for consent updates from the banner logic
+                        window.addEventListener('message', function(e) {
+                            if (e.data && e.data.type === 'consentUpdate') {
+                                const consent = e.data.consent;
+                                document.getElementById('dot-analytics').className = 'status-dot ' + (consent.analytics ? 'active' : '');
+                                document.getElementById('dot-marketing').className = 'status-dot ' + (consent.marketing ? 'active' : '');
+                            }
+                        });
+                    <\/script>
+                </body>
+                </html>
+            `;
+            iframe.srcdoc = srcDoc;
+        }
+
+        function copyCode() {
+            const code = document.getElementById('output-code').dataset.raw;
+            navigator.clipboard.writeText(code).then(() => {
+                const btn = document.getElementById('copy-btn');
+                const originalHtml = btn.innerHTML;
+                
+                btn.classList.add('success');
+                btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg> Copied!';
+                
+                setTimeout(() => {
+                    btn.classList.remove('success');
+                    btn.innerHTML = originalHtml;
+                }, 2000);
+            }).catch(err => {
+                console.error('Failed to copy: ', err);
+                alert("Failed to copy code. Please select and copy manually.");
+            });
+        }
+
+        window.addEventListener('DOMContentLoaded', generateCode);
+    </script>
+</body>
+</html>
